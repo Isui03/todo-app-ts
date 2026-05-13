@@ -1,8 +1,9 @@
 import { useState, type JSX } from "react"
 import { Todos } from "./components/Todos"
 import { Footer } from "./components/Footer"
-import { type FilterValue, type Todo as TodoType } from "./types"
+import { type FilterValue, type Todo as TodoType, type TodoTitle } from "./types"
 import { TODO_FILTERS } from "./consts"
+import { Header } from "./components/Header"
 
 const mockTodos = [
   {
@@ -25,6 +26,7 @@ const mockTodos = [
 const App = (): JSX.Element => {
   const [todos, setTodos] = useState(mockTodos)
   const [filterSelected, setFilterSelected] = useState<FilterValue>(TODO_FILTERS.ALL)
+  const [searchText, setSearchText] = useState('')
 
   const handleRemove = (id: string): void => {
     const newTodos = todos.filter(todo => todo.id !== id)
@@ -50,6 +52,10 @@ const App = (): JSX.Element => {
     setFilterSelected(filter)
   }
 
+  const handleSearchText = (text: string): void => {
+    setSearchText(text)
+  }
+
   const handleClearCompleted = (): void => {
     const newTodos = todos.filter(todo => !todo.completed)
     setTodos(newTodos)
@@ -58,14 +64,31 @@ const App = (): JSX.Element => {
   const activeCount = todos.filter(todo => !todo.completed).length
   const completedCount = todos.length - activeCount
 
-  const filteredTodos = todos.filter(todo => {
-    if (filterSelected === TODO_FILTERS.ACTIVE) return !todo.completed
-    if (filterSelected === TODO_FILTERS.COMPLETED) return todo.completed 
-    return todo
-  })
+  const filteredTodos = todos
+    .filter(todo => {
+      if (filterSelected === TODO_FILTERS.ACTIVE) return !todo.completed
+      if (filterSelected === TODO_FILTERS.COMPLETED) return todo.completed
+      return todo
+    })
+    .filter(todo => todo.title.toLowerCase().includes(searchText.toLowerCase()))
+
+  const handleAddTodo = ({ title }: TodoTitle): void => {
+    const newTodo = {
+      title,
+      id: crypto.randomUUID(),
+      completed: false
+    }
+    const newTodos = [...todos, newTodo]
+    setTodos(newTodos)
+  }
 
   return (
     <div className="todoapp">
+      <Header
+        onAddTodo={handleAddTodo}
+        searchText={searchText}
+        onSearchTextChange={handleSearchText}
+      />
       <Todos
         onToggleCompleteTodo={handleCompleted}
         onRemoveTodo={handleRemove}
@@ -75,7 +98,7 @@ const App = (): JSX.Element => {
       <Footer
         activeCount={activeCount}
         completedCount={completedCount}
-        onClearCompleted={handleClearCompleted} 
+        onClearCompleted={handleClearCompleted}
         filterSelected={filterSelected}
         handleFilterChange={handleFilterChange}
       />
